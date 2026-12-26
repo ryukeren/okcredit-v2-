@@ -39,7 +39,7 @@ export const createProductSchema = z.object({
   name: z.string().trim().min(2, 'Product name is required (min 2 characters).').max(160),
   description: optionalTrimmed(1000),
   category: optionalTrimmed(80),
-  unit: z.enum(PRODUCT_UNITS, { errorMap: () => ({ message: 'Invalid product unit.' }) }).default('pcs'),
+  unit: z.enum(PRODUCT_UNITS, { error: 'Invalid product unit.' }).default('pcs'),
   sellingPrice: z.coerce
     .number()
     .min(0, 'Selling price cannot be negative.')
@@ -59,7 +59,7 @@ export const updateProductSchema = z.object({
   name: z.string().trim().min(2, 'Product name is required (min 2 characters).').max(160),
   description: optionalTrimmed(1000),
   category: optionalTrimmed(80),
-  unit: z.enum(PRODUCT_UNITS, { errorMap: () => ({ message: 'Invalid product unit.' }) }),
+  unit: z.enum(PRODUCT_UNITS, { error: 'Invalid product unit.' }),
   sellingPrice: z.coerce.number().min(0, 'Selling price cannot be negative.').max(999999999.99),
   costPrice: z.coerce.number().min(0, 'Cost price cannot be negative.').max(999999999.99),
   minStockLevel: z.coerce.number().int('Minimum stock threshold must be a whole number.').min(0),

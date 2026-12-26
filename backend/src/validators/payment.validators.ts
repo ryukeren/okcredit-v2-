@@ -34,7 +34,7 @@ export const recordPaymentSchema = z
       .positive('Payment amount must be greater than 0.')
       .max(999999999.99, 'Payment amount exceeds supported range.'),
     paymentMethod: z.enum(PAYMENT_METHODS, {
-      errorMap: () => ({ message: 'Invalid payment method.' }),
+      error: 'Invalid payment method.',
     }),
     paymentReference: optionalTrimmed(120),
     notes: optionalTrimmed(500),
