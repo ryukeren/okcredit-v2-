@@ -1,0 +1,95 @@
+name: okcredit-v2
+
+services:
+  postgres-dev:
+    image: postgres:16-alpine
+    container_name: okcredit-v2-postgres-dev
+    init: true
+    stop_grace_period: 15s
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DEV_DB_USER:?Set DEV_DB_USER in .env}
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?Set DEV_DB_PASSWORD in .env}
+      POSTGRES_DB: ${DEV_DB_NAME:?Set DEV_DB_NAME in .env}
+    # Bind strictly to 127.0.0.1 loopback — not exposed to LAN/public interfaces
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-5433}:5432"
+    volumes:
+      - okcredit_v2_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DEV_DB_USER} -d ${DEV_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: okcredit-v2-postgres-test
+    init: true
+    stop_grace_period: 10s
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${TEST_DB_USER:?Set TEST_DB_USER in .env}
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD in .env}
+      POSTGRES_DB: ${TEST_DB_NAME:?Set TEST_DB_NAME in .env}
+    # Isolated ephemeral tmpfs PostgreSQL bound only to loopback for Vitest/Supertest
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-5434}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TEST_DB_USER} -d ${TEST_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional containerized migration runner + backend (`docker compose --profile app up -d --build`)
+  backend-migrate:
+    build:
+      context: ./backend
+      target: migrator
+    profiles: ["app"]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://${DEV_DB_USER}:${DEV_DB_PASSWORD}@postgres-dev:5432/${DEV_DB_NAME}?schema=public
+    depends_on:
+      postgres-dev:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+      target: runner
+    container_name: okcredit-v2-backend
+    profiles: ["app"]
+    init: true
+    stop_grace_period: 15s
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-4000}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      DATABASE_URL: postgresql://${DEV_DB_USER}:${DEV_DB_PASSWORD}@postgres-dev:5432/${DEV_DB_NAME}?schema=public
+      RUNTIME_DATABASE_URL: postgresql://okcredit_runtime:${RUNTIME_DB_PASSWORD:?Set RUNTIME_DB_PASSWORD in .env}@postgres-dev:5432/${DEV_DB_NAME}?schema=public
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-okcredit_sid}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+      INVITE_TTL_HOURS: ${INVITE_TTL_HOURS:-48}
+    ports:
+      - "127.0.0.1:${PORT:-4000}:4000"
+    depends_on:
+      postgres-dev:
+        condition: service_healthy
+      backend-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  okcredit_v2_dev_pgdata:

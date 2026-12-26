@@ -1,0 +1,122 @@
+name: OkCredit v2 CI
+
+on:
+  push:
+    branches: [main, master, "phase-*"]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: okcredit-v2-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-verify:
+    name: Backend Build, Lint, Migrations & Integration Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: okcredit_test
+          POSTGRES_PASSWORD: okcredit_ci_test_password
+          POSTGRES_DB: okcredit_v2_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd="pg_isready -U okcredit_test -d okcredit_v2_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      PORT: "4000"
+      FRONTEND_ORIGIN: "http://localhost:5173"
+      DATABASE_URL: "postgresql://okcredit_test:okcredit_ci_test_password@127.0.0.1:5434/okcredit_v2_test?schema=public"
+      TEST_DATABASE_URL: "postgresql://okcredit_test:okcredit_ci_test_password@127.0.0.1:5434/okcredit_v2_test?schema=public"
+      RUNTIME_TEST_DATABASE_URL: "postgresql://okcredit_runtime:okcredit_runtime_local_2026@127.0.0.1:5434/okcredit_v2_test?schema=public"
+      SESSION_COOKIE_NAME: "okcredit_sid"
+      SESSION_TTL_HOURS: "24"
+      SESSION_SECRET: "ci_only_dummy_session_secret_at_least_32_characters"
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: "lax"
+      INVITE_TTL_HOURS: "48"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Deploy forward-only migrations to ephemeral CI PostgreSQL
+        run: npx prisma migrate deploy
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: TypeScript strict type-check & build
+        run: npm run build
+
+      - name: Run backend ESLint checks
+        run: npm run lint
+
+      - name: Run backend integration & PostgreSQL RLS tests
+        run: npm test
+
+      - name: Dependency vulnerability check (prod high/critical)
+        run: npm audit --omit=dev --audit-level=high
+
+  frontend-verify:
+    name: Frontend Build, Lint & Unit/Component Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      VITE_API_BASE_URL: "http://127.0.0.1:4000/api/v1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript check & Vite production bundle
+        run: npm run build
+
+      - name: Run frontend ESLint checks
+        run: npm run lint
+
+      - name: Run frontend unit & component tests
+        run: npm test
+
+      - name: Dependency vulnerability check (prod high/critical)
+        run: npm audit --omit=dev --audit-level=high

@@ -1,0 +1,66 @@
+# ==============================================================================
+# OkCredit v2 — Git Ignore Rules
+# Excludes secrets, dependencies, build outputs, local DBs, logs, and IDE cache.
+# Preserves source code, Prisma schema/migrations, Docker setup, and docs.
+# ==============================================================================
+
+# --- Environment and secrets ---
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# --- Node.js ---
+node_modules/
+.pnpm-store/
+.npm/
+npm-debug.log*
+yarn-error.log*
+
+# --- Build output ---
+dist/
+build/
+coverage/
+.vite/
+.vite-temp/
+*.tsbuildinfo
+
+# --- Python leftovers ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.streamlit/secrets.toml
+
+# --- Databases and local data ---
+*.db
+*.sqlite
+*.sqlite3
+data/
+database-data/
+postgres-data/
+backups/
+
+# --- Logs and temporary files ---
+*.log
+logs/
+tmp/
+temp/
+
+# --- Editor and operating-system files ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Generated files ---
+playwright-report/
+test-results/
+.cache/

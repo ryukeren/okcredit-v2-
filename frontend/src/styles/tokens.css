@@ -1,0 +1,54 @@
+/* OkCredit v2 — Centralized Design Tokens (Light & Dark Themes)
+ * Light mode: crisp off-white canvas, pure white elevated cards, subtle borders, restrained indigo-violet accent.
+ * Dark mode: deep charcoal graphite canvas (#121214), layered dark surfaces (#1A1A1D / #222226), high-contrast text.
+ */
+
+:root {
+  --color-canvas: 244 246 250;          /* #F4F6FA */
+  --color-surface: 255 255 255;         /* #FFFFFF */
+  --color-surface-muted: 241 243 248;   /* #F1F3F8 */
+  --color-elevated: 255 255 255;        /* #FFFFFF */
+  --color-border: 229 231 235;          /* #E5E7EB */
+  --color-border-strong: 209 213 219;   /* #D1D5DB */
+
+  --color-ink: 17 24 39;                /* #111827 */
+  --color-ink-secondary: 75 85 99;      /* #4B5563 */
+  --color-ink-muted: 107 114 128;       /* #6B7280 */
+
+  --color-accent: 91 78 246;            /* #5B4EF6 restrained indigo-violet */
+  --color-accent-fg: 255 255 255;
+
+  --color-pill-active: 17 24 39;        /* #111827 high-contrast active nav pill */
+  --color-pill-active-fg: 255 255 255;
+
+  --color-success: 22 163 74;           /* #16A34A */
+  --color-warning: 217 119 6;           /* #D97706 */
+  --color-danger: 220 38 38;            /* #DC2626 */
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.03);
+}
+
+html.dark {
+  --color-canvas: 18 18 20;             /* #121214 deep charcoal (not pure black) */
+  --color-surface: 26 26 29;            /* #1A1A1D card/sidebar surface */
+  --color-surface-muted: 34 34 38;      /* #222226 inner subtle containers */
+  --color-elevated: 38 38 43;           /* #26262B dropdowns/popovers */
+  --color-border: 44 44 50;             /* #2C2C32 subtle hairline */
+  --color-border-strong: 63 63 72;      /* #3F3F48 */
+
+  --color-ink: 244 244 245;             /* #F4F4F5 */
+  --color-ink-secondary: 161 161 170;   /* #A1A1AA */
+  --color-ink-muted: 113 113 122;       /* #71717A */
+
+  --color-accent: 124 115 249;          /* #7C73F9 restrained violet */
+  --color-accent-fg: 255 255 255;
+
+  --color-pill-active: 255 255 255;     /* #FFFFFF crisp active nav pill in dark mode */
+  --color-pill-active-fg: 18 18 20;
+
+  --color-success: 34 197 94;           /* #22C55E */
+  --color-warning: 245 158 11;          /* #F59E0B */
+  --color-danger: 239 68 68;            /* #EF4444 */
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
